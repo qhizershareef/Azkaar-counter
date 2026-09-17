@@ -2,7 +2,7 @@
 
 A quiet, mobile-first adhkaar companion. One-thumb counting, personal routines, and understandable local history—without an account, cloud service or tracking SDK. Starts empty, with an optional sourced Quran/hadith preset library.
 
-**Rewrite status:** feature-branch handoff, not a production deployment. The exact original proposal is preserved in [original plan.md](original%20plan.md), byte-verified against the supplied file; [plan.md](plan.md) retains the earlier condensed implementation brief. Implementation and verification are tracked in [TASKS.md](TASKS.md).
+**Working-copy status:** source and tracked local build outputs. The owner manages publishing separately using the deployment branch; the current swipe/preferences enhancements are local only, not pushed or deployed. The exact original proposal is preserved in [original plan.md](original%20plan.md), byte-verified against the supplied file; [plan.md](plan.md) retains the earlier condensed implementation brief. Implementation and verification are tracked in [TASKS.md](TASKS.md).
 
 ## Run locally
 
@@ -31,8 +31,16 @@ Use HTTP on localhost or HTTPS elsewhere. Opening `index.html` directly as a fil
 - **Count:** starts empty for your own adhkaar. Large native button supports touch, mouse, Space and Enter while focused. Optional personal target, gentle inline feedback, undo, and separately confirmed reset. Reaching a target never opens a popup, switches dhikr, or stops counting.
 - **Routines:** create, rename, reorder routines and their adhkaar, edit labels/targets, duplicate, delete, resume, or explicitly start fresh. Each list has independent current progress. Duplicates contain definitions with zero counts, not count snapshots. Switching never discards another routine's progress.
 - **History:** today, the last seven local calendar days, or a selected date. Stable IDs distinguish identical labels. Reset/deletion of a counter does not erase recorded activity. No streaks or leaderboards.
-- **Comfort:** light, dark, or system appearance; reduced-motion support; zoom remains enabled; Arabic and other labels use automatic text direction. Interface language is English, not a full Arabic translation. Sound and supported vibration are opt-in and off initially.
+- **Comfort:** light, dark, or system appearance; reduced-motion support; zoom remains enabled; Arabic and other labels use automatic text direction. Interface language is English, not a full Arabic translation. Light appearance and soft tap sound are on by default for new installs; supported vibration remains opt-in/off.
 - **Ownership:** export/import JSON backups, validation and confirmation before replacement, pre-import recovery, explicit storage failure reporting. No login.
+
+**Focus navigation:** swipe **LEFT for NEXT**, **RIGHT for PREVIOUS** on the focus card or count circle (latest direction supersedes earlier notes). The above-card Next/Previous buttons and corresponding left/right arrow keys share the same navigation and stay synchronized with the selected entry. Ends resist and never wrap. The 420px-max white stack shows up to two real routine neighbors at rest, with 0.96/0.92 depth layers, 28px corners and a soft shadow. Horizontal movement tracks your finger with `dx × 0.08°` rotation and green NEXT/red PREVIOUS corner stamps; release requires `min(120px, 30% card width)` and clear horizontal intent. Short strokes snap back over 350ms; successful strokes fly 130% sideways with 25° rotation over 450ms and settle the adjacent card. Reduced motion keeps the static stack and immediate navigation without translating/fading animations. Vertical scrolling and pinch zoom remain native. Reading text, text selection, links and controls remain interactive. Drags/cancellations never count; fresh taps rearm immediately without a time debounce. Empty/single-entry routines have no invented background cards.
+
+**Card motion choice:** the Count view shows the effective motion setting and a **Card motion settings** shortcut. Settings offers **System** (default, honors OS reduced motion), **Full — drag and reveal**, and **Reduced — no movement**. The explicit choice affects only card motion, not OS-driven confetti/scrolling protections. Circle, title, target text and card whitespace support horizontal drags; expanded reading and links remain native. Missing saved `cardMotion` defaults to `system`; explicit choices survive reload, backup and restore. At either boundary the card resists with FIRST/LAST feedback and hides neighbors in the unavailable direction.
+
+**Getting this local build:** reopen/reload the same preview origin, wait for the update banner, and click **Update app**. A controlling old service worker intentionally keeps serving its cached shell until acceptance. Do not clear site data; that can erase routines. An unsaved/session-only tab must export first, as the update action already explains.
+
+**Preference compatibility:** saved `sound: false`, `theme: "dark"`, or `theme: "system"` are honored, even if they came from an earlier default—we cannot infer whether those values were chosen deliberately. Only absent settings/fields receive the new light/sound-on defaults, including v2 loading/backups and legacy migration. Invalid supplied settings still fail validation; no stored data is silently discarded. The original v1 app had no saved preference fields; legacy variants with a `settings` object keep explicit values. Audio is synthesized locally and unlocks only after interaction, never on page load. Browser/device policies may still mute it; Settings provides an explicit mute switch.
 
 Targets entered by users are personal. Four optional presets include reviewed text, timing, numerical counts and inspectable references: after-prayer tasbih, after-prayer Quran recitations, and morning/evening short surahs. Review and explicitly add a preset; nothing is injected on startup or restore. Reusing it resumes its existing routine; Duplicate creates a fresh copy. Editing sourced names or targets removes the sourced label. See [the source audit](docs/preset-sources.md) for grading and interpretation notes. Illustrative screenshot fixtures are not default content or religious guidance.
 
@@ -106,6 +114,8 @@ src/model.js           Pure counts, routine operations, dates, validation, migra
 src/storage.js         Serialized persistence, session fallback, backup recovery
 src/app.js             Safe DOM construction and UI orchestration
 src/activation.js      Native-click gesture consumption and keyboard repeat handling
+src/swipe.js           Direction threshold, native pan-safe pointer gestures, click guard
+src/card-scene.js      Persistent real-neighbor stack, drag/exit/return lifecycle
 src/feedback.js        Optional audio/haptics and target celebration lifecycle
 src/presets.js         Opt-in sourced definitions and idempotent additions
 src/quran-text.js      Bundled reviewed Arabic Quran verses
@@ -123,6 +133,6 @@ The bundled Manrope font is Copyright 2018 The Manrope Project Authors, licensed
 
 ## Deployment handoff
 
-**This branch adds no deployment workflow or Pages configuration. The feature-branch push is authorized; deployment remains with the owner.** No merge or default-branch push is part of this handoff. When deploying, publish the **contents of `dist/`**, not the repository's unbuilt source, to the selected Pages publishing target. Keep the existing `/Azkaar-counter/` path and origin so old local data is available to migration. Branch-root Pages serving of the Vite source will not work without building.
+**This work adds no deployment workflow or Pages configuration. No push, merge or deployment is authorized for these new enhancements.** Deployment remains with the owner; the separate deployment branch has not been changed. When deploying, publish the **contents of `dist/`**, not the repository's unbuilt source, to the selected Pages publishing target. Keep the existing `/Azkaar-counter/` path and origin so old local data is available to migration. Branch-root Pages serving of the Vite source will not work without building.
 
 Before any release, export live data, verify migration on a copy, confirm the publishing target, and test the new production URL and update flow. The current live app remains untouched until that separate approval.

@@ -12,8 +12,8 @@
     <link rel="apple-touch-icon" href="./icons/icon-192.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <title>Adhkaar — A little space for remembrance</title>
-    <script type="module" crossorigin src="./assets/index-DeN6nPKk.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DnCa4Q-x.css">
+    <script type="module" crossorigin src="./assets/index-LVHuoRdI.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DjLeCt1O.css">
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -78,63 +78,135 @@
                 <p>Small moments,<br />made with intention.</p>
               </div>
             </aside>
-            <div class="focus-card">
-              <div class="focus-top">
-                <span class="eyebrow">Present, not hurried</span
-                ><button id="edit-active" class="text-button">
-                  Edit dhikr
+            <div id="focus-column" class="focus-column">
+              <nav class="dhikr-navigation" aria-label="Dhikr navigation">
+                <button
+                  id="previous-dhikr"
+                  class="soft-button"
+                  aria-controls="active-counter"
+                  disabled
+                >
+                  Previous →
                 </button>
-              </div>
-              <div id="empty-counter" class="empty-counter">
-                <span class="empty-symbol" aria-hidden="true">✳</span>
-                <h2>Make this space your own.</h2>
-                <p>
-                  Add the dhikr you want to remember.<br />A personal target is
-                  always optional.
-                </p>
-                <button id="first-dhikr" class="primary">
-                  Add your first dhikr
-                </button>
-              </div>
-              <div id="active-counter" hidden>
-                <h2 id="active-name" dir="auto"></h2>
-                <p id="target-label" class="muted"></p>
-                <div id="active-reading" hidden></div>
-                <div id="count-stage" class="count-stage">
-                  <button
-                    id="tap"
-                    type="button"
-                    class="tap-area"
-                    aria-label="Count one repetition"
-                  >
-                    <span class="ring-inner"
-                      ><span id="count-value">0</span
-                      ><span class="tap-caption"
-                        >TAP TO COUNT <span aria-hidden="true">＋</span></span
-                      ></span
-                    >
-                  </button>
-                </div>
-                <p
-                  id="target-feedback"
-                  class="target-feedback"
+                <span
+                  id="dhikr-position"
+                  class="small"
+                  role="status"
                   aria-live="polite"
-                ></p>
-                <div class="counter-actions">
-                  <button id="undo" class="soft-button">↶ Undo last tap</button
-                  ><button id="reset" class="text-button">
-                    Reset progress
-                  </button>
+                  aria-atomic="true"
+                ></span>
+                <button
+                  id="next-dhikr"
+                  class="soft-button"
+                  aria-controls="active-counter"
+                  disabled
+                >
+                  ← Next
+                </button>
+              </nav>
+              <div id="focus-scene" class="focus-scene" data-phase="idle">
+                <div
+                  class="card-preview preview-far"
+                  aria-hidden="true"
+                  inert
+                  hidden
+                ></div>
+                <div
+                  class="card-preview preview-near"
+                  aria-hidden="true"
+                  inert
+                  hidden
+                ></div>
+                <div
+                  id="focus-card"
+                  class="focus-card"
+                  tabindex="0"
+                  role="group"
+                  aria-label="Focused dhikr"
+                  aria-describedby="swipe-hint"
+                >
+                  <span
+                    class="swipe-label swipe-next"
+                    data-direction="next"
+                    aria-hidden="true"
+                    >NEXT</span
+                  >
+                  <span
+                    class="swipe-label swipe-previous"
+                    data-direction="previous"
+                    aria-hidden="true"
+                    >PREVIOUS</span
+                  >
+                  <div class="focus-top">
+                    <span class="eyebrow">Present, not hurried</span
+                    ><button id="edit-active" class="text-button">
+                      Edit dhikr
+                    </button>
+                  </div>
+                  <div id="empty-counter" class="empty-counter">
+                    <span class="empty-symbol" aria-hidden="true">✳</span>
+                    <h2>Make this space your own.</h2>
+                    <p>
+                      Add the dhikr you want to remember.<br />A personal target
+                      is always optional.
+                    </p>
+                    <button id="first-dhikr" class="primary">
+                      Add your first dhikr
+                    </button>
+                  </div>
+                  <div id="active-counter" hidden>
+                    <h2 id="active-name" dir="auto"></h2>
+                    <p id="target-label" class="muted"></p>
+                    <div id="active-reading" hidden></div>
+                    <div id="count-stage" class="count-stage">
+                      <button
+                        id="tap"
+                        type="button"
+                        class="tap-area"
+                        aria-label="Count one repetition"
+                      >
+                        <span class="ring-inner"
+                          ><span id="count-value">0</span
+                          ><span class="tap-caption"
+                            >TAP TO COUNT
+                            <span aria-hidden="true">＋</span></span
+                          ></span
+                        >
+                      </button>
+                    </div>
+                    <p
+                      id="target-feedback"
+                      class="target-feedback"
+                      aria-live="polite"
+                    ></p>
+                    <div class="counter-actions">
+                      <button id="undo" class="soft-button">
+                        ↶ Undo last tap</button
+                      ><button id="reset" class="text-button">
+                        Reset progress
+                      </button>
+                    </div>
+                    <p class="keyboard-hint">
+                      A quiet rhythm. <kbd>Space</kbd> or <kbd>Enter</kbd> when
+                      the circle is focused.
+                    </p>
+                  </div>
+                  <div class="focus-bottom">
+                    <span id="save-status">Saved on this device</span
+                    ><span>No account. No comparison.</span>
+                  </div>
                 </div>
-                <p class="keyboard-hint">
-                  A quiet rhythm. <kbd>Space</kbd> or <kbd>Enter</kbd> when the
-                  circle is focused.
-                </p>
               </div>
-              <div class="focus-bottom">
-                <span id="save-status">Saved on this device</span
-                ><span>No account. No comparison.</span>
-              </div>
+              <p id="swipe-hint" class="swipe-hint small">
+                Swipe left for next · right for previous. Matching arrow keys
+                work when the card or circle is focused.
+              </p>
+              <p class="swipe-hint small">
+                <span id="card-motion-hint"></span>
+                <button class="text-button" data-go="settings">
+                  Card motion settings
+                </button>
+              </p>
             </div>
           </div>
           <div class="bottom-note">
@@ -240,10 +312,26 @@
                   <option value="dark">Dark</option>
                 </select></label
               >
+              <label class="setting-row" for="card-motion">
+                <span
+                  >Card motion<small id="card-motion-status"></small
+                  ><small
+                    >System honors reduced motion. Full enables held
+                    drag/reveal; other accessibility settings stay
+                    unchanged.</small
+                  ></span
+                >
+                <select id="card-motion">
+                  <option value="system">System (default)</option>
+                  <option value="full">Full — drag and reveal</option>
+                  <option value="reduced">Reduced — no movement</option>
+                </select>
+              </label>
               <label class="setting-row" for="sound"
                 ><span
                   >Soft tap sound<small
-                    >Off by default. No recorded audio.</small
+                    >On for new installs. Plays after interaction; mute
+                    anytime.</small
                   ></span
                 ><input id="sound" type="checkbox" role="switch"
               /></label>

@@ -97,7 +97,7 @@ test("crossing gates target once; undo below target rearms, undo to target does 
     [0, 1, 2],
   ])
     assert.equal(crossedTarget(...args), false);
-  assert.equal(initialState().settings.sound, false);
+  assert.equal(initialState().settings.sound, true);
 });
 test("sound/vibration off create no audio or haptics; enabled tap and chime differ", async () => {
   const h = harness("suspended");

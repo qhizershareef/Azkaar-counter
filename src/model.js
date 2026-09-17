@@ -56,6 +56,12 @@ export function lastDays(now = new Date(), n = 7) {
     ),
   );
 }
+export const defaultSettings = () => ({
+  theme: "light",
+  cardMotion: "system",
+  sound: true,
+  vibration: false,
+});
 export function initialState() {
   const r = uid();
   return {
@@ -66,7 +72,7 @@ export function initialState() {
     history: [],
     selectedRoutine: r,
     selectedEntry: null,
-    settings: { theme: "system", sound: false, vibration: false },
+    settings: defaultSettings(),
   };
 }
 export function validate(s) {
@@ -142,9 +148,15 @@ export function validate(s) {
     for (const [date, amount] of pending)
       assert((rows.get(`${date}:${e.id}`)?.count || 0) >= amount);
   }
+  // Only absent fields receive defaults; explicit false/dark/system survive.
+  // Invalid supplied values still fail validation rather than being discarded.
+  if (s.settings === undefined) s.settings = {};
+  assert(object(s.settings));
+  s.settings = { ...defaultSettings(), ...s.settings };
   assert(
     object(s.settings) &&
       ["system", "light", "dark"].includes(s.settings.theme) &&
+      ["system", "full", "reduced"].includes(s.settings.cardMotion) &&
       typeof s.settings.sound === "boolean" &&
       typeof s.settings.vibration === "boolean",
   );
@@ -228,6 +240,12 @@ export function selectRoutine(s, id, fresh = false) {
   s.selectedEntry = r.items[0] || null;
   if (fresh) for (const eid of r.items) reset(s, eid);
 }
+export function selectAdjacent(s, direction) {
+  const items = routine(s, s.selectedRoutine).items;
+  const index = items.indexOf(s.selectedEntry);
+  const next = items[index + direction];
+  if ((direction === 1 || direction === -1) && next) s.selectedEntry = next;
+}
 export function addRoutine(s, name) {
   assert(nameOK(name), "Enter a routine name (up to 160 characters).");
   assert(s.routines.length < 100, "The limit is 100 routines.");
@@ -282,6 +300,12 @@ export function migrate(raw) {
     "Legacy data is malformed. Its original content has been preserved.",
   );
   const s = initialState();
+  // Original v1 stored no preferences. Accept explicit settings from legacy
+  // variants without treating missing settings as an old muted/system choice.
+  if (old.settings !== undefined) {
+    assert(object(old.settings));
+    s.settings = { ...defaultSettings(), ...old.settings };
+  }
   s.routines[0].name = "Imported counters";
   for (const c of old.counters) {
     assert(object(c) && integer(c.count));

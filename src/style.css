@@ -88,6 +88,9 @@
   --green-ink: #fffefa;
   --soft: #e9eee5;
   --accent: #a1ad84;
+  --sage-wash: #edf2e9;
+  --sand-wash: #f5eee0;
+  --accent-line: #bdcbb6;
   --danger: #a03732;
   --shadow: 0 16px 50px #33443607;
   color-scheme: light;
@@ -102,6 +105,9 @@
   --green-ink: #18362b;
   --soft: #2c3d30;
   --accent: #8ca377;
+  --sage-wash: #253b31;
+  --sand-wash: #343326;
+  --accent-line: #70886b;
   --danger: #ffaaa0;
   --shadow: 0 16px 50px #0001;
   color: var(--ink);
@@ -111,8 +117,16 @@
 * {
   box-sizing: border-box;
 }
+html {
+  /* Clip transformed overflow at the viewport too: mobile layout/hit testing
+     must not expand beneath the fixed bottom navigation during flight. */
+  overflow-x: clip;
+}
 body {
   margin: 0;
+  /* Off-stage cards must not create a horizontal page scroller. Unlike hidden,
+     clip does not make a scrolling container or interfere with vertical pan. */
+  overflow-x: clip;
 }
 button,
 input,
@@ -352,8 +366,9 @@ main {
   width: 100%;
 }
 .entry-choice[aria-pressed="true"] {
-  background: var(--soft);
-  border-color: var(--line);
+  background: var(--sage-wash);
+  border-color: var(--accent-line);
+  box-shadow: inset 3px 0 0 var(--green);
 }
 .entry-number {
   font-size: 0.65rem;
@@ -410,13 +425,233 @@ main {
   margin: 0;
   line-height: 1.6;
 }
-.focus-card {
-  border: 1px solid var(--line);
-  border-radius: 23px;
-  background: var(--paper);
-  box-shadow: var(--shadow);
-  padding: 25px 32px 18px;
+.focus-column {
   min-width: 0;
+}
+.dhikr-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.dhikr-navigation .soft-button {
+  flex-shrink: 0;
+  min-height: 44px;
+  background: var(--sage-wash);
+  border: 1px solid var(--accent-line);
+}
+#dhikr-position {
+  text-align: center;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  flex: 1;
+  line-height: 1.4;
+  min-height: 2.8em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.swipe-hint {
+  text-align: center;
+  margin: 12px 4px 0;
+  font-size: 0.7rem;
+}
+.focus-scene {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 90vw, 420px);
+  margin: 0 auto 32px;
+}
+/* Let the whole card fly, not a clipped strip. Body overflow-x: clip prevents
+   a page scroller without constraining native vertical pan or pinch zoom. */
+.dhikr-navigation {
+  width: min(100%, 90vw, 420px);
+  margin: 0 auto 12px;
+}
+#next-dhikr {
+  order: 1;
+}
+#dhikr-position {
+  order: 2;
+}
+#previous-dhikr {
+  order: 3;
+}
+html[data-theme="dark"] .focus-scene {
+  --stack-paper: var(--paper);
+}
+.focus-scene > .focus-card {
+  position: relative;
+  z-index: 3;
+  transform-origin: center center;
+  border-radius: 28px;
+  background: var(--stack-paper, #fff);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
+  padding: 32px;
+}
+.focus-scene[data-phase="dragging"] > .focus-card,
+.focus-scene[data-phase="leaving"] > .focus-card {
+  user-select: none;
+  will-change: transform;
+}
+.card-preview {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--accent-line);
+  border-radius: 28px;
+  background: var(--stack-paper, #fff);
+  padding: 32px;
+  text-align: center;
+  color: var(--ink);
+  pointer-events: none;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
+  /* Bottom origin exposes the reference's 9px/18px depth even on tall reading cards. */
+  transform-origin: center bottom;
+}
+.preview-near {
+  z-index: 2;
+  transform: scale(0.96) translateY(9px);
+  opacity: 0.65;
+}
+.preview-far {
+  z-index: 1;
+  transform: scale(0.92) translateY(18px);
+  opacity: 0.35;
+}
+.swipe-label {
+  position: absolute;
+  top: 26px;
+  z-index: 5;
+  border: 3px solid currentColor;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  background: var(--paper);
+  pointer-events: none;
+  opacity: 0;
+}
+.swipe-next {
+  left: 20px;
+  color: #16804a;
+}
+.swipe-previous {
+  right: 20px;
+  color: #c13e3e;
+}
+.preview-direction {
+  color: var(--muted);
+  align-self: stretch;
+  text-align: start;
+  margin-bottom: 28px;
+}
+.preview-name {
+  font-size: clamp(1.3rem, 4vw, 1.8rem);
+  font-weight: 650;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.preview-target,
+.preview-position {
+  color: var(--muted);
+  font-size: 0.75rem;
+  margin-top: 12px;
+}
+.preview-count {
+  width: clamp(140px, 65%, 240px);
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  border: 1px solid var(--accent-line);
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: var(--paper);
+  font-size: clamp(2.4rem, 6vw, 4rem);
+  font-variant-numeric: tabular-nums;
+  margin: 24px 0;
+}
+.preview-caption {
+  font-size: 0.55rem;
+  letter-spacing: 0.15em;
+  color: var(--muted);
+}
+.preview-position {
+  margin-top: auto;
+}
+.preview-peek {
+  position: absolute;
+  right: 16px;
+  top: 110px;
+  width: 90px;
+  text-align: end;
+  opacity: 0;
+  background: var(--paper);
+}
+.focus-scene[data-phase="dragging"] .preview-peek {
+  opacity: var(--peek-opacity, 0);
+}
+.focus-scene[data-direction="previous"] .preview-peek {
+  right: auto;
+  left: 16px;
+  text-align: start;
+}
+.preview-peek-name {
+  font-size: 0.85rem;
+  line-height: 1.6;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.preview-peek-count {
+  font-size: 0.65rem;
+  line-height: 1.5;
+  color: var(--muted);
+  margin-top: 12px;
+}
+.focus-card {
+  touch-action: pan-y pinch-zoom;
+  outline-offset: 4px;
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+@media (max-width: 700px) {
+  .focus-scene > .focus-card,
+  .card-preview {
+    padding: 24px 20px;
+  }
+}
+@media (max-width: 360px) {
+  .focus-scene > .focus-card,
+  .card-preview {
+    padding: 24px 16px;
+  }
+  .swipe-label {
+    top: 18px;
+    padding: 6px;
+  }
+}
+/* Resolve only card motion through its explicit preference; unrelated reduced
+   motion protections (confetti, scrolling, transitions) still honor the OS. */
+html[data-card-motion="reduced"] .focus-scene > .focus-card {
+  transform: none !important;
+}
+#active-name,
+#target-label,
+#target-feedback,
+.keyboard-hint {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.focus-card:focus-visible {
+  outline: 3px solid var(--green);
 }
 .focus-top,
 .focus-bottom {

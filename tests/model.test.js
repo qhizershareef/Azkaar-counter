@@ -9,7 +9,8 @@ const fixture = () => {
 test("fresh install is custom and empty; no prescribed content", () => {
   const s = M.initialState();
   assert.equal(s.entries.length, 0);
-  assert.equal(s.settings.sound, false);
+  assert.equal(s.settings.sound, true);
+  assert.equal(s.settings.theme, "light");
   M.validate(s);
 });
 test("rapid tapping records every repetition and permits continuing past target", () => {

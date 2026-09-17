@@ -33,6 +33,46 @@ const legacy = JSON.stringify({
   history: { "2026-09-16": { Old: 2 } },
   presets: { "A's": ["Custom"] },
 });
+test("missing preferences normalize on load/sync/write without replacing saved explicit choices", async () => {
+  const e = env();
+  const state = M.initialState();
+  const item = M.addEntry(state, state.selectedRoutine, "Retained", 50);
+  item.count = 9;
+  state.settings = { sound: false };
+  const raw = JSON.stringify(state);
+  e.storage.setItem(KEY, raw);
+  const store = await new Store(e).init();
+  assert.equal(e.storage.getItem(KEY), raw); // no eager overwrite
+  assert.deepEqual(store.state.settings, {
+    theme: "light",
+    cardMotion: "system",
+    sound: false,
+    vibration: false,
+  });
+  await store.transact((s) => M.tap(s, item.id));
+  assert.equal(store.state.entries[0].count, 10);
+  const updated = JSON.parse(e.storage.getItem(KEY));
+  updated.settings = { theme: "dark", vibration: true };
+  updated.revision++;
+  e.storage.setItem(KEY, JSON.stringify(updated));
+  store.sync();
+  assert.deepEqual(store.state.settings, {
+    theme: "dark",
+    sound: true,
+    vibration: true,
+    cardMotion: "system",
+  });
+  assert.equal(store.state.entries[0].count, 10);
+  const restored = M.parseBackup(await store.export());
+  restored.settings.sound = false;
+  await store.replace(restored);
+  assert.deepEqual(store.state.settings, {
+    theme: "dark",
+    sound: false,
+    vibration: true,
+    cardMotion: "system",
+  });
+});
 test("early focus/storage sync cannot mark an uninitialized store as unsaved", async () => {
   const store = new Store(env());
   store.sync();

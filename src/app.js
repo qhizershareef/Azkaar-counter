@@ -4,6 +4,8 @@ import { Store, KEY } from "./storage.js";
 import { PRESETS, addPreset, sourceForEntry } from "./presets.js";
 import { setupPWA } from "./pwa.js";
 import { bindCountActivation } from "./activation.js";
+import { bindCardSwipe } from "./swipe.js";
+import { createCardScene } from "./card-scene.js";
 import {
   crossedTarget,
   createFeedback,
@@ -34,6 +36,10 @@ let view = "count",
   toastTimer,
   dialogAction;
 const media = matchMedia("(prefers-color-scheme: dark)");
+const cardMotionMedia = matchMedia("(prefers-reduced-motion: reduce)");
+const reducedCardMotion = () =>
+  store.state.settings.cardMotion === "reduced" ||
+  (store.state.settings.cardMotion === "system" && cardMotionMedia.matches);
 let storage;
 try {
   storage = localStorage;
@@ -73,6 +79,7 @@ function go(next, focus = true) {
   if (!["count", "routines", "history", "settings"].includes(next))
     next = "count";
   view = next;
+  cardSwipe.cancel();
   celebration.clear();
   for (const section of document.querySelectorAll("main>section"))
     section.hidden = section.id !== `view-${view}`;
@@ -108,6 +115,14 @@ function render() {
     $("storage-warning").textContent = store.message;
   $("raw-recovery").hidden = !(store.mode === "session" && store.raw);
   $("theme").value = s.settings.theme;
+  $("card-motion").value = s.settings.cardMotion;
+  document.documentElement.dataset.cardMotion = reducedCardMotion()
+    ? "reduced"
+    : "full";
+  const motionStatus = `${reducedCardMotion() ? "Reduced" : "Full"} card motion${s.settings.cardMotion === "system" ? " (system setting)" : " (your choice)"}.`;
+  $("card-motion-status").textContent = motionStatus;
+  $("card-motion-hint").textContent =
+    `${motionStatus} ${reducedCardMotion() ? "Swipes navigate without moving the card." : "Hold and drag the circle, title or card to reveal a neighbor."}`;
   $("sound").checked = s.settings.sound;
   $("vibration").checked = s.settings.vibration;
   if (view === "count") renderCount(s);
@@ -115,6 +130,7 @@ function render() {
   if (view === "history") renderHistory(s);
 }
 function renderCount(s) {
+  cardScene.sync();
   const r = M.routine(s, s.selectedRoutine);
   const sig = JSON.stringify([s.routines, s.entries, s.selectedEntry]);
   if (sig !== listSignature) {
@@ -175,6 +191,26 @@ function renderCount(s) {
     listSignature = sig;
   }
   const e = s.entries.find((e) => e.id === s.selectedEntry);
+  const position = r.items.indexOf(s.selectedEntry);
+  $("previous-dhikr").disabled = position <= 0;
+  $("next-dhikr").disabled = position < 0 || position >= r.items.length - 1;
+  const positionText = e
+    ? `${position + 1} of ${r.items.length} · ${e.name}`
+    : "No adhkaar yet";
+  if ($("dhikr-position").textContent !== positionText) {
+    $("dhikr-position").textContent = positionText;
+    // Reveal the selected above-card mobile button without scrolling the page.
+    const choice = $("entry-list").querySelector('[aria-pressed="true"]');
+    if (choice && $("entry-list").scrollWidth > $("entry-list").clientWidth) {
+      const list = $("entry-list");
+      const box = choice.getBoundingClientRect(),
+        bounds = list.getBoundingClientRect();
+      list.scrollLeft +=
+        box.left < bounds.left
+          ? box.left - bounds.left
+          : Math.max(0, box.right - bounds.right);
+    }
+  }
   $("empty-counter").hidden = !!e;
   $("active-counter").hidden = !e;
   $("edit-active").hidden = !e;
@@ -714,6 +750,70 @@ $("routine-select").onchange = run(() => {
 });
 $("add-dhikr").onclick = $("first-dhikr").onclick = () => editDhikr();
 $("edit-active").onclick = () => editDhikr(store.state.selectedEntry);
+// Include routine order/content, but not counts: ordinary taps must not cancel a
+// drag, while edits/reorders/imports must never commit a stale destination.
+const swipeSelectionKey = (s = store.state) => {
+  if (view !== "count" || !s.selectedEntry) return null;
+  const r = M.routine(s, s.selectedRoutine);
+  return JSON.stringify([
+    r.id,
+    s.selectedEntry,
+    r.items.map((id) => {
+      const e = M.entry(s, id);
+      return [id, e.name, e.target, e.sourceId];
+    }),
+  ]);
+};
+const cardScene = createCardScene($("focus-card"), {
+  reducedMotion: reducedCardMotion,
+  selectionKey: swipeSelectionKey,
+  adjacent: (direction) => {
+    const s = store.state,
+      r = M.routine(s, s.selectedRoutine);
+    const index = r.items.indexOf(s.selectedEntry) + direction;
+    const id = r.items[index];
+    if (!id) return null;
+    const e = M.entry(s, id);
+    return {
+      ...e,
+      sourced: !!sourceForEntry(e),
+      position: index + 1,
+      total: r.items.length,
+    };
+  },
+  navigate: (direction, origin, valid) =>
+    run(() =>
+      mutate((s) => {
+        // Recheck inside the serialized transaction against the latest stored state.
+        if (valid() && swipeSelectionKey(s) === origin)
+          M.selectAdjacent(s, direction);
+      }),
+    )(),
+});
+const navigateDhikr = (direction) => cardScene.navigate(direction);
+const cardSwipe = bindCardSwipe($("focus-card"), {
+  navigate: navigateDhikr,
+  selectionKey: swipeSelectionKey,
+  scene: cardScene,
+});
+$("previous-dhikr").onclick = () => navigateDhikr(-1);
+$("next-dhikr").onclick = () => navigateDhikr(1);
+$("focus-column").addEventListener("keydown", (event) => {
+  if (
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    !["focus-card", "tap", "previous-dhikr", "next-dhikr"].includes(
+      event.target.id,
+    )
+  )
+    return;
+  if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+    event.preventDefault();
+    if (!event.repeat) navigateDhikr(event.key === "ArrowLeft" ? 1 : -1);
+  }
+});
 bindCountActivation(
   $("tap"),
   run(async () => {
@@ -778,9 +878,12 @@ for (const b of document.querySelectorAll("[data-range]"))
 $("history-date").value = M.localDay();
 $("history-date").oninput = $("history-date").onchange = () =>
   renderHistory(store.state);
-for (const key of ["theme", "sound", "vibration"])
-  $(key).onchange = run(async () => {
-    const value = key === "theme" ? $(key).value : $(key).checked;
+cardMotionMedia.addEventListener("change", render);
+for (const key of ["theme", "cardMotion", "sound", "vibration"])
+  $(key === "cardMotion" ? "card-motion" : key).onchange = run(async () => {
+    const input = $(key === "cardMotion" ? "card-motion" : key);
+    const value =
+      key === "theme" || key === "cardMotion" ? input.value : input.checked;
     if (key === "sound") feedback.unlock(value);
     try {
       await mutate((s) => {

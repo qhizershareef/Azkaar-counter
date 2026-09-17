@@ -1,7 +1,7 @@
 
 const PREFIX = 'adhkaar-' + new URL(self.registration.scope).pathname + '-';
-const CACHE = PREFIX + '500bdd75edad8762';
-const URLS = ["assets/Manrope-latin-DHIcAJRg.woff2","assets/index-DeN6nPKk.js","assets/index-DnCa4Q-x.css","index.html","manifest.webmanifest","icons/mark.svg","icons/icon-192.png","icons/icon-512.png","OFL-Manrope.txt"].map(path => new URL(path, self.registration.scope).href);
+const CACHE = PREFIX + '0fdd3cb6c034be4a';
+const URLS = ["assets/Manrope-latin-DHIcAJRg.woff2","assets/index-DjLeCt1O.css","assets/index-LVHuoRdI.js","index.html","manifest.webmanifest","icons/mark.svg","icons/icon-192.png","icons/icon-512.png","OFL-Manrope.txt"].map(path => new URL(path, self.registration.scope).href);
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(URLS)));
 });
